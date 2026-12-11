@@ -6,6 +6,7 @@ from langchain_core.prompts import PromptTemplate
 
 from domain.message import UserMessage
 from domain.state import DialogueState, Turn
+from knowledge.intents import KNOWLEDGE_INTENTS
 from prompts.history_builder import HistoryBuilder
 from prompts.loader import load_prompt
 from prompts.models import TurnPlan
@@ -46,10 +47,21 @@ class TurnPlanner:
             for flow in flow_catalog.flows.values()
         ]
 
+        knowledge_intents_json = json.dumps(
+            [
+                {
+                    "id":intent.id,
+                    "description":intent.description,
+                }
+                for intent in KNOWLEDGE_INTENTS.values()
+            ],ensure_ascii=False
+        )
+
+
         result = await chain.ainvoke(
             {
                 "flows_json": flows_json,
-                "knowledge_intents_json": {},  # todo 后续完成
+                "knowledge_intents_json": knowledge_intents_json,  # todo 后续完成
                 "task_state_json": task_state_json,
                 "focused_object_json": focused_object_json,
                 "conversation_history": conversation_history,

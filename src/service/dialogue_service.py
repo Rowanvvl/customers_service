@@ -20,3 +20,6 @@ class DialogueService:
         await  self.dialogue_repository.save_state(state)
 
         return process_result
+
+    async def get_history_data(self, sender_id)->DialogueState:
+        return await self.dialogue_repository.load_state(sender_id)

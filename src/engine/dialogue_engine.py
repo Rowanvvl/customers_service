@@ -7,6 +7,7 @@ from chitchat.chitchat_handler import ChitChatHandler
 from clarify.clarify_responder import ClarifyResponder
 from domain.message import UserMessage, ProcessResult, MessageType, BotMessage
 from domain.state import DialogueState, Session, Turn, FocusedObject
+from knowledge.knowledge_handler import KnowledgeHandler
 from plan.turn_planner import TurnPlanner
 from plan.validator import TurnPlanValidator
 from prompts.command import SetSlotsCommand
@@ -23,12 +24,14 @@ class DialogueEngine:
                  turn_plan_validator:TurnPlanValidator,
                  task_handler:TaskHandler,
                  chit_chat:ChitChatHandler,
-                 clarify_responder:ClarifyResponder):
+                 clarify_responder:ClarifyResponder,
+                 know_handler:KnowledgeHandler):
         self.turn_planner = turn_planner
         self.turn_plan_validator = turn_plan_validator
         self.task_handler = task_handler
         self.chit_chat = chit_chat
         self.clarify_responder = clarify_responder
+        self.know_handler = know_handler
 
     async def process_message(self, state: DialogueState, user_message: UserMessage) -> ProcessResult:
         self._prepare_current_session(state)
@@ -142,7 +145,11 @@ class DialogueEngine:
 
         ## 信息检索方向
         if turn_plan.knowledge:
-            pass
+            return await self.know_handler.handler(
+                knowledge_intents=turn_plan.knowledge.intents,
+                state=state,
+                user_message=user_message,
+            )
 
         ## 闲聊方向
         if turn_plan.chitchat:

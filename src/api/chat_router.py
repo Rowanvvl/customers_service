@@ -7,8 +7,9 @@ from dataclasses import asdict
 from fastapi import APIRouter, Depends
 
 from api.dependence import get_dialogue_service
-from api.schemas import ChatRequest, ChatResponse, ChatMessage, ChatObject
+from api.schemas import ChatRequest, ChatResponse, ChatMessage, ChatObject, HistoryResponse, HistoryMessage
 from domain.message import UserMessage, ProcessResult, MessageType, MessageObject
+from domain.state import DialogueState, Session, Turn
 from service.dialogue_service import DialogueService
 
 chat_router = APIRouter()
@@ -72,3 +73,34 @@ async def chat(chat_request: ChatRequest,
     #         )
     #     ]
     # )
+
+@chat_router.get("/api/chat/history")
+async def chat_history(sender_id:str,dialogue_service:DialogueService=Depends(get_dialogue_service))->HistoryResponse:
+    history_state:DialogueState=await dialogue_service.get_history_data(sender_id)
+
+    messages:list[HistoryMessage]=[]
+    sessions:list[Session]= history_state.shared.sessions
+    for session in sessions:
+        turns:list[Turn]=session.turns
+        for turn in turns:
+            messages.append(HistoryMessage(
+                role="user",
+                text=turn.user_message.text,
+                object=ChatObject(
+                    **asdict(turn.user_message.object)
+                )if turn.user_message.object else None,
+            ))
+
+            messages.extend([
+                HistoryMessage(
+                    role="bot",
+                    text=bot_message.text,
+                    object=None
+                )
+                for bot_message in turn.bot_message
+            ])
+
+    return HistoryResponse(
+        sender_id=sender_id,
+        messages=messages,
+    )
