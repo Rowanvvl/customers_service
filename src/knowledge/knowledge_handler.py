@@ -22,7 +22,7 @@ class KnowledgeHandler:
                 state=state,
                 user_message=user_message,
             )
-            final_result.append(result)
+            final_result.extend(result)
 
         bot_message:BotMessage=await self.responder.respond(
             chunks=final_result,

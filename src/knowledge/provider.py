@@ -1,13 +1,14 @@
 import asyncio
 import json
 from abc import abstractmethod, ABC
+from dataclasses import dataclass
 
 from config.config import settings
 from domain.message import UserMessage
 from domain.state import DialogueState
 from utils import httpx_client
 
-
+@dataclass
 class KnowledgeChunk:
     content: str=""
 
@@ -45,8 +46,8 @@ class ApiOrderProvider(KnowledgeProvider):
         )
         # list[KnowledgeChunk]
         chunk = json.dumps({
-            "order_detail": order_info.json()["data"],
-            "logis_detail": logis_info.json()["data"],
+            "order_detail": order_info.json().get("data", {}),
+            "logis_detail": logis_info.json().get("data", {}),
             }, ensure_ascii=False
         )
         return [KnowledgeChunk(content=chunk)]
